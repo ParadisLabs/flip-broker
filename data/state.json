@@ -17,63 +17,42 @@
   "3035252713477032": {
    "w": "playstation-5-miami",
    "p": 450.0,
-   "t": 1797706221,
+   "t": 1797717023,
    "card": false,
    "nocomp": true
   },
   "2475389342969530": {
    "w": "playstation-5-miami",
    "p": 400.0,
-   "t": 1797706221,
-   "card": false,
-   "nocomp": true
-  },
-  "1714843080159567": {
-   "w": "playstation-5-miami",
-   "p": 375.0,
-   "t": 1797706221,
+   "t": 1797717023,
    "card": false,
    "nocomp": true
   },
   "2281317329111243": {
    "w": "macbook-air-m1-miami",
    "p": 200.0,
-   "t": 1797706228,
-   "card": false,
-   "nocomp": true
-  },
-  "1155806307436378": {
-   "w": "macbook-air-m1-miami",
-   "p": 300.0,
-   "t": 1797706228,
-   "card": false,
-   "nocomp": true
-  },
-  "2505891319900062": {
-   "w": "macbook-air-m1-miami",
-   "p": 325.0,
-   "t": 1797706228,
+   "t": 1797717031,
    "card": false,
    "nocomp": true
   },
   "1431688309027989": {
    "w": "xbox-series-x-miami",
    "p": 400.0,
-   "t": 1797706235,
+   "t": 1797717039,
    "card": false,
    "nocomp": true
   },
   "3547179388779062": {
    "w": "xbox-series-x-miami",
    "p": 450.0,
-   "t": 1797706235,
+   "t": 1797717039,
    "card": false,
    "nocomp": true
   }
  },
  "deals": {},
  "source_health": {
-  "scanned_at": 1797706216,
+  "scanned_at": 1797717016,
   "watches": 3,
   "ok": 3,
   "failed": 0,
