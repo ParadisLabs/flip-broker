@@ -1,70 +1,23 @@
 {
  "usage": {
   "month": "2026-12",
-  "fetched": 28,
+  "fetched": 4,
   "warned": false,
   "blocked": false
  },
  "tg_offset": 0,
- "last_discovery_date": "2026-12-23",
- "last_discovery_by_watch": {
-  "playstation-5-miami": "2026-12-23",
-  "macbook-air-m1-miami": "2026-12-23",
-  "xbox-series-x-miami": "2026-12-23"
- },
+ "last_discovery_date": null,
+ "last_discovery_by_watch": {},
  "last_comp_warning_date": "2026-12-23",
- "seen": {
-  "1168297842627592": {
-   "w": "playstation-5-miami",
-   "p": 200.0,
-   "t": 1797988936,
-   "card": false,
-   "nocomp": true
-  },
-  "2395714741204669": {
-   "w": "playstation-5-miami",
-   "p": 375.0,
-   "t": 1797988936,
-   "card": false,
-   "nocomp": true
-  },
-  "3035252713477032": {
-   "w": "playstation-5-miami",
-   "p": 450.0,
-   "t": 1797988936,
-   "card": false,
-   "nocomp": true
-  },
-  "2281317329111243": {
-   "w": "macbook-air-m1-miami",
-   "p": 200.0,
-   "t": 1797988943,
-   "card": false,
-   "nocomp": true
-  },
-  "1431688309027989": {
-   "w": "xbox-series-x-miami",
-   "p": 400.0,
-   "t": 1797988961,
-   "card": false,
-   "nocomp": true
-  },
-  "2202746627124772": {
-   "w": "xbox-series-x-miami",
-   "p": 450.0,
-   "t": 1797988961,
-   "card": false,
-   "nocomp": true
-  }
- },
+ "seen": {},
  "deals": {},
  "source_health": {
-  "scanned_at": 1797988929,
+  "scanned_at": 1798011292,
   "watches": 3,
-  "ok": 3,
-  "failed": 0,
+  "ok": 0,
+  "failed": 3,
   "zero_results": 0,
-  "parsed": 23,
+  "parsed": 0,
   "rejected_currency": 0,
   "stale": 0
  }
