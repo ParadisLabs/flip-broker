@@ -8,11 +8,11 @@
  "tg_offset": 0,
  "last_discovery_date": null,
  "last_discovery_by_watch": {},
- "last_comp_warning_date": "2026-12-27",
+ "last_comp_warning_date": "2026-12-28",
  "seen": {},
  "deals": {},
  "source_health": {
-  "scanned_at": 1798409622,
+  "scanned_at": 1798423842,
   "watches": 3,
   "ok": 0,
   "failed": 3,
