@@ -11,14 +11,18 @@
  "last_comp_warning_date": "2026-12-29",
  "seen": {},
  "deals": {},
+ "apify_blocked_month": "2026-12",
+ "apify_blocked_notified_month": "2026-12",
  "source_health": {
-  "scanned_at": 1798513991,
+  "scanned_at": 1798542079,
   "watches": 3,
   "ok": 0,
-  "failed": 3,
+  "failed": 1,
   "zero_results": 0,
   "parsed": 0,
   "rejected_currency": 0,
-  "stale": 0
+  "stale": 0,
+  "blocked": true,
+  "error": "Apify account monthly hard limit exceeded; discovery paused until next UTC month."
  }
 }
