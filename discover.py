@@ -175,6 +175,8 @@ def provider_status(env=None, state=None):
     env = os.environ if env is None else env
     token = str(env.get("APIFY_TOKEN", "")).strip()
     budget = _budget(state)
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    account_blocked = state.get("apify_blocked_month") == month
     return {
         "providers": [
             {
@@ -182,9 +184,11 @@ def provider_status(env=None, state=None):
                 "name": "Facebook Marketplace (Apify actor)",
                 "mode": "manual only",
                 "credential_present": bool(token),
-                "enabled": bool(token) and budget["remaining"] > 0,
+                "enabled": bool(token) and budget["remaining"] > 0 and not account_blocked,
                 "paid": True,
                 "reason": (
+                    "Apify account monthly hard limit was reached; searches are paused until next UTC month."
+                    if account_blocked else
                     "Explicit manual searches use the existing Apify actor within the "
                     f"{budget['cap']} results/month cap ({budget['remaining']} left). No recurring scan is enabled."
                     if token and budget["remaining"] > 0
@@ -303,6 +307,19 @@ def run_search(payload, *, env=None, state=None, searcher=None, now=None):
         })
         return result
 
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    if state.get("apify_blocked_month") == month:
+        message = "Apify account monthly hard limit exceeded; paid searches are paused until next UTC month."
+        entry = record_search({
+            "search_id": search_id, "provider": PROVIDER_APIFY, "status": "blocked",
+            "request": request, "started_at": started, "finished_at": started,
+            "searched": False, "provider_called": False, "results": 0, "priced": 0,
+            "error": message, "retryable": False, "owner_action": message,
+        })
+        return {"ok": False, "searched": False, "provider_called": False,
+                "provider": PROVIDER_APIFY, "search": entry,
+                "error": message, "owner_action": message}
+
     budget = _budget(state)
     token = str(env.get("APIFY_TOKEN", "")).strip()
     if not token:
@@ -333,8 +350,22 @@ def run_search(payload, *, env=None, state=None, searcher=None, now=None):
              "max_price": request["max_price"] if request["max_price"] is not None else 10 ** 9,
              "category": request["category"] or "other", "results_cap": cap}
     call = searcher or fb.apify_search
+    fb.APIFY_MONTHLY_LIMIT_HIT = False
     items = call(watch, cap)
     finished = datetime.now(timezone.utc).isoformat()
+    if items is None and fb.APIFY_MONTHLY_LIMIT_HIT:
+        month = datetime.now(timezone.utc).strftime("%Y-%m")
+        state["apify_blocked_month"] = month
+        message = "Apify account monthly hard limit exceeded; paid searches are paused until next UTC month."
+        entry = record_search({
+            "search_id": search_id, "provider": PROVIDER_APIFY, "status": "blocked",
+            "request": request, "started_at": started, "finished_at": finished,
+            "searched": True, "provider_called": True, "results": 0, "priced": 0,
+            "error": message, "retryable": False, "owner_action": message,
+        })
+        return {"ok": False, "searched": True, "provider_called": True,
+                "provider": PROVIDER_APIFY, "search": entry,
+                "error": message, "owner_action": message}
     if items is None:
         entry = record_search({
             "search_id": search_id, "provider": PROVIDER_APIFY, "status": "provider_failed",
