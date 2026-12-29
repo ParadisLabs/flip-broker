@@ -46,6 +46,7 @@ HUB_RESULTS_CAP = 8        # per-hub-watch fetch cap per daily scan
 RISK_WORDS = ("salvage", "check engine", "no title", "cracked", "broken",
               "not working", "parts only", "for parts", "torn", "missing", "junk")
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
+APIFY_MONTHLY_LIMIT_HIT = False
 
 # ---------------- http ----------------
 def http_json(url, payload=None, headers=None, timeout=30):
@@ -150,16 +151,20 @@ def load_hub_watches():
     url = os.environ.get("HUB_FETCH_URL", "").strip()
     if not url:
         return None
+    secret = os.environ.get("HUB_WEBHOOK_SECRET", "").strip()
+    safe_url = url
     try:
         # Move legacy query-string credentials into a header and remove them
         # from the URL so they cannot leak into logs or proxy histories.
-        secret = os.environ.get("HUB_WEBHOOK_SECRET", "").strip()
         parts = urllib.parse.urlsplit(url)
         query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
                  if k.lower() != "token"]
         safe_url = urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path,
                                              urllib.parse.urlencode(query), parts.fragment))
         headers = dict(UA)
+        # Match the descriptive application UA already accepted by OpsHub's
+        # signed ingest endpoint; a partial browser UA can trigger edge rules.
+        headers["User-Agent"] = "ParadisLabs-BusinessFlip/1.0 (+https://github.com/ParadisLabs/flip-broker)"
         if secret:
             headers["x-ops-hub-token"] = secret
         resp = http_json(safe_url, headers=headers, timeout=15)
@@ -183,8 +188,19 @@ def load_hub_watches():
             return None
         print(f"[hub] using {len(out)} hub-managed watches")
         return out
+    except urllib.error.HTTPError as e:
+        body = ""
+        try:
+            body = e.read().decode("utf-8", "replace")
+        except Exception:
+            pass
+        body = body.replace(secret, "[redacted]")[:300] if secret else body[:300]
+        target = urllib.parse.urlsplit(safe_url)
+        print(f"[hub] watch fetch failed: HTTP {e.code} at {target.netloc}{target.path} — {body}")
+        return None
     except Exception as e:
-        print(f"[hub] watch fetch failed ({e}) — falling back to watches.json")
+        target = urllib.parse.urlsplit(safe_url)
+        print(f"[hub] watch fetch failed at {target.netloc}{target.path} ({e}) — falling back to watches.json")
         return None
 
 # ---------------- comps & pricing ----------------
@@ -645,11 +661,17 @@ def apify_search(watch, cap):
                                    "resultsLimit": int(cap)},
                           timeout=540)
     except urllib.error.HTTPError as e:
+        global APIFY_MONTHLY_LIMIT_HIT
         body = ""
         try:
             body = e.read().decode("utf-8", "replace")[:400]
         except Exception:
             pass
+        if e.code == 403 and (
+            "Monthly usage hard limit exceeded" in body
+            or "platform-feature-disabled" in body
+        ):
+            APIFY_MONTHLY_LIMIT_HIT = True
         print(f"[apify] {watch['id']} run failed: HTTP {e.code} — {body}")
         return None
     except Exception as e:
@@ -782,8 +804,23 @@ def process_listing(state, w, p, market_context=None):
     print(f"[deal] {pr['tier']} {p['title'][:40]} asking {p['price']}")
 
 def discovery(state, watches, force=False):
+    global APIFY_MONTHLY_LIMIT_HIT
+    APIFY_MONTHLY_LIMIT_HIT = False
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    month = today[:7]
     by_watch = state.setdefault("last_discovery_by_watch", {})
+    if state.get("apify_blocked_month") == month:
+        state["source_health"] = {
+            "scanned_at": int(time.time()), "watches": len(watches), "ok": 0,
+            "failed": 0, "zero_results": 0, "parsed": 0,
+            "rejected_currency": 0, "stale": 0, "blocked": True,
+            "error": "Apify account monthly hard limit exceeded; discovery paused until next UTC month.",
+        }
+        print("[scan] Apify account monthly hard limit already recorded; skipping provider calls until next UTC month")
+        return
+    if state.get("apify_blocked_month") and state.get("apify_blocked_month") != month:
+        state.pop("apify_blocked_month", None)
+        state.pop("apify_blocked_notified_month", None)
     # Per-watch markers are authoritative. Do not trust the legacy global
     # date gate: older runs could set it even when every provider call failed.
     u = state["usage"]
@@ -834,6 +871,15 @@ def discovery(state, watches, force=False):
         items = apify_search(w, requested)
         if items is None:
             health["failed"] += 1
+            if APIFY_MONTHLY_LIMIT_HIT:
+                state["apify_blocked_month"] = month
+                health["blocked"] = True
+                health["error"] = "Apify account monthly hard limit exceeded; discovery paused until next UTC month."
+                if state.get("apify_blocked_notified_month") != month:
+                    tg_send("🛑 Apify account monthly usage hard limit exceeded. Flip discovery is paused until next UTC month; Telegram controls and deal tracking remain available.")
+                    state["apify_blocked_notified_month"] = month
+                print("[scan] Apify monthly hard limit hit; remaining watches skipped without further provider calls")
+                break
             print(f"[scan] {wid}: provider failed — will retry on the next scheduled poll")
             continue
         by_watch[wid] = today
