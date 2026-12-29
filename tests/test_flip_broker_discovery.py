@@ -119,7 +119,9 @@ class FlipDiscoveryRetryTests(unittest.TestCase):
             flip_broker.APIFY_MONTHLY_LIMIT_HIT = True
             return None
 
-        with patch.object(flip_broker, "apify_search", side_effect=hit_account_limit):
+        sent = []
+        with patch.object(flip_broker, "tg_send", side_effect=lambda message, buttons=None: sent.append((message, buttons))), \
+             patch.object(flip_broker, "apify_search", side_effect=hit_account_limit):
             flip_broker.discovery(state, watches)
             self.assertEqual(calls, ["watch-a"])
             self.assertEqual(
@@ -128,7 +130,7 @@ class FlipDiscoveryRetryTests(unittest.TestCase):
             )
             self.assertTrue(state["source_health"]["blocked"])
             self.assertIn("hard limit", state["source_health"]["error"])
-            self.assertTrue(any("hard limit exceeded" in message.lower() for message, _ in self.sent))
+            self.assertTrue(any("hard limit exceeded" in message.lower() for message, _ in sent))
 
             flip_broker.discovery(state, watches)
             self.assertEqual(calls, ["watch-a"], "future polls must not call Apify again this month")
