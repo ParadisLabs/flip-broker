@@ -91,6 +91,35 @@ class DiscoveryHonestyTests(unittest.TestCase):
         self.assertEqual(called, [])
         self.assertIn("cap", result["error"])
 
+    def test_apify_account_hard_limit_is_persisted_and_blocks_manual_retries(self):
+        month = datetime.now(timezone.utc).strftime("%Y-%m")
+        calls = []
+
+        def hit_account_limit(*_args):
+            flip_broker.APIFY_MONTHLY_LIMIT_HIT = True
+            calls.append(1)
+            return None
+
+        result = discover.run_search(
+            {"query": "ps5", "city": "miami"}, env={"APIFY_TOKEN": "token"},
+            state=self.state, searcher=hit_account_limit)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["searched"])
+        self.assertEqual(self.state.get("apify_blocked_month"), month)
+        entry = discover.list_searches(5)[0]
+        self.assertEqual(entry["status"], "blocked")
+        self.assertFalse(entry["retryable"])
+
+        second = discover.run_search(
+            {"query": "macbook", "city": "miami"}, env={"APIFY_TOKEN": "token"},
+            state=self.state, searcher=hit_account_limit)
+        self.assertFalse(second["searched"])
+        self.assertEqual(len(calls), 1)
+        status = discover.provider_status(
+            env={"APIFY_TOKEN": "token"}, state=self.state)
+        self.assertFalse(status["providers"][0]["enabled"])
+        self.assertIn("hard limit", status["providers"][0]["reason"])
+
     def test_provider_failure_is_retryable_and_reported(self):
         result = discover.run_search(
             {"query": "ps5", "city": "miami"}, env={"APIFY_TOKEN": "token"},
