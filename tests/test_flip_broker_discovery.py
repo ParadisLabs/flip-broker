@@ -1,5 +1,8 @@
+import contextlib
+import io
 import os
 import unittest
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 import flip_broker
@@ -43,6 +46,32 @@ class DiscoveryAuthorizationTests(unittest.TestCase):
                 ))
 
 
+class HubWatchFetchDiagnosticsTests(unittest.TestCase):
+    def test_http_403_logs_safe_path_and_body_and_uses_application_user_agent(self):
+        secret = "test-shared-secret"
+        error = HTTPError(
+            "https://opshub.example.workers.dev/flipwatches",
+            403, "Forbidden", hdrs=None, fp=io.BytesIO(b"Cloudflare Access denied"),
+        )
+        output = io.StringIO()
+        with patch.dict(os.environ, {
+            "HUB_FETCH_URL": "https://opshub.example.workers.dev/flipwatches?token=legacy-secret",
+            "HUB_WEBHOOK_SECRET": secret,
+        }), patch("flip_broker.http_json", side_effect=error) as request, contextlib.redirect_stdout(output):
+            self.assertIsNone(flip_broker.load_hub_watches())
+
+        headers = request.call_args.kwargs["headers"]
+        self.assertEqual(
+            headers["User-Agent"],
+            "ParadisLabs-BusinessFlip/1.0 (+https://github.com/ParadisLabs/flip-broker)",
+        )
+        self.assertEqual(headers["x-ops-hub-token"], secret)
+        self.assertNotIn("legacy-secret", request.call_args.args[0])
+        self.assertIn("HTTP 403", output.getvalue())
+        self.assertIn("Cloudflare Access denied", output.getvalue())
+        self.assertNotIn(secret, output.getvalue())
+
+
 class FlipDiscoveryRetryTests(unittest.TestCase):
     def make_state(self):
         return {
@@ -79,6 +108,30 @@ class FlipDiscoveryRetryTests(unittest.TestCase):
     @patch("flip_broker.http_json", return_value={"watches": []})
     def test_empty_hub_watch_list_requests_file_fallback(self, _http):
         self.assertIsNone(flip_broker.load_hub_watches())
+
+    def test_apify_account_hard_limit_blocks_remaining_watches_and_future_polls(self):
+        state = self.make_state()
+        watches = self.make_watches()
+        calls = []
+
+        def hit_account_limit(watch, cap):
+            calls.append(watch["id"])
+            flip_broker.APIFY_MONTHLY_LIMIT_HIT = True
+            return None
+
+        with patch.object(flip_broker, "apify_search", side_effect=hit_account_limit):
+            flip_broker.discovery(state, watches)
+            self.assertEqual(calls, ["watch-a"])
+            self.assertEqual(
+                state.get("apify_blocked_month"),
+                flip_broker.datetime.now(flip_broker.timezone.utc).strftime("%Y-%m"),
+            )
+            self.assertTrue(state["source_health"]["blocked"])
+            self.assertIn("hard limit", state["source_health"]["error"])
+            self.assertTrue(any("hard limit exceeded" in message.lower() for message, _ in self.sent))
+
+            flip_broker.discovery(state, watches)
+            self.assertEqual(calls, ["watch-a"], "future polls must not call Apify again this month")
 
     @patch("flip_broker.time.sleep")
     @patch("flip_broker.load_comps", return_value=[(100.0, "fixture")])
