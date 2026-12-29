@@ -173,6 +173,7 @@ def _budget(state):
 
 def provider_status(env=None, state=None):
     env = os.environ if env is None else env
+    state = state if isinstance(state, dict) else fb.load_state()
     token = str(env.get("APIFY_TOKEN", "")).strip()
     budget = _budget(state)
     month = datetime.now(timezone.utc).strftime("%Y-%m")
