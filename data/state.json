@@ -14,7 +14,7 @@
  "apify_blocked_month": "2026-12",
  "apify_blocked_notified_month": "2026-12",
  "source_health": {
-  "scanned_at": 1798641414,
+  "scanned_at": 1798664002,
   "watches": 19,
   "ok": 0,
   "failed": 1,
