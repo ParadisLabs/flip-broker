@@ -72,8 +72,8 @@ disabled until an account spending limit and a zero-overage budget are in place.
    - `TELEGRAM_BOT_TOKEN` — shared bot token for outbound messages
    - `TELEGRAM_CHAT_ID` — operator chat ID
    - `APIFY_TOKEN` — Apify API token (required only when discovery is run)
-   - `HUB_URL` — OpsHub Convex HTTP origin
-   - `HUB_FETCH_URL` — the same origin plus `/flipwatches`, with **no token query parameter**
+   - `HUB_URL` — OpsHub Worker origin (not the Convex HTTP Actions origin)
+   - `HUB_FETCH_URL` — the same Worker origin plus `/flipwatches`, with **no token query parameter**
    - `HUB_WEBHOOK_SECRET` — the OpsHub shared key; the code sends it as
      `x-ops-hub-token` for `/flipwatches` and as the signed ingest credential.
      Never put this value in a URL or query string.
