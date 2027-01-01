@@ -1,6 +1,6 @@
 {
  "usage": {
-  "month": "2026-12",
+  "month": "2027-01",
   "fetched": 4,
   "warned": false,
   "blocked": false
@@ -8,13 +8,13 @@
  "tg_offset": 0,
  "last_discovery_date": null,
  "last_discovery_by_watch": {},
- "last_comp_warning_date": "2026-12-31",
+ "last_comp_warning_date": "2027-01-01",
  "seen": {},
  "deals": {},
- "apify_blocked_month": "2026-12",
- "apify_blocked_notified_month": "2026-12",
+ "apify_blocked_month": "2027-01",
+ "apify_blocked_notified_month": "2027-01",
  "source_health": {
-  "scanned_at": 1798755227,
+  "scanned_at": 1798771549,
   "watches": 19,
   "ok": 0,
   "failed": 1,
